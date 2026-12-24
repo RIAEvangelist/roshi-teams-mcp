@@ -11,8 +11,11 @@ Follows Roshi's `twin-bridge-first.md` & `mcp-auth-attention.md` standards:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +39,76 @@ _TEAMS_PREFIXES = [
     "https://teams.cloud.microsoft/",
 ]
 _LOGIN_HINTS = ("login.microsoftonline.com", "login.live.com", "/oauth2/", "/signin")
+
+
+def _norm_text(value: str) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip().lower()
+
+
+def _is_http_url(value: str) -> bool:
+    return str(value or "").strip().lower().startswith(("https://", "http://"))
+
+
+def _is_allowed_teams_url(url: str) -> bool:
+    low = str(url or "").strip().lower()
+    return any(low.startswith(prefix) for prefix in _TEAMS_PREFIXES)
+
+
+def _urls_match(current_url: str, target_url: str) -> bool:
+    cur = urllib.parse.urlparse(str(current_url or "").strip())
+    tgt = urllib.parse.urlparse(str(target_url or "").strip())
+    if not cur.scheme or not cur.netloc or cur.netloc.lower() != tgt.netloc.lower():
+        return False
+    cur_path = cur.path.rstrip("/") or "/"
+    tgt_path = tgt.path.rstrip("/") or "/"
+    if tgt_path not in ("/", "/v2") and cur_path != tgt_path and tgt_path not in cur_path:
+        return False
+    if tgt.query:
+        cur_qs = urllib.parse.parse_qs(cur.query, keep_blank_values=True)
+        tgt_qs = urllib.parse.parse_qs(tgt.query, keep_blank_values=True)
+        for k, vals in tgt_qs.items():
+            if cur_qs.get(k) != vals:
+                return False
+    return True
+
+
+def _header_matches_target(header_text: str, target: str) -> bool:
+    tgt = _norm_text(target)
+    raw = str(header_text or "")
+    if not tgt or not _norm_text(raw):
+        return False
+    candidates: list[str] = [_norm_text(raw)]
+    for line in raw.splitlines():
+        norm_line = _norm_text(line)
+        if norm_line:
+            candidates.append(norm_line)
+        for seg in re.split(r"[|·]", line):
+            norm_seg = _norm_text(seg)
+            if norm_seg:
+                candidates.append(norm_seg)
+    for cand in candidates:
+        if cand == tgt:
+            return True
+        if cand.startswith(tgt) and len(cand) > len(tgt) and not cand[len(tgt)].isalnum():
+            return True
+        if len(tgt) >= 3 and re.search(rf"(?<!\w){re.escape(tgt)}(?!\w)", cand):
+            return True
+    return False
+
+
+def _deterministic_web_message_id(
+    idx: int,
+    text: str,
+    attachments: list[dict[str, Any]],
+    dom_id: str = "",
+) -> str:
+    payload = json.dumps(
+        {"dom_id": dom_id, "text": text, "attachments": attachments},
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+    return f"web_{idx}_{digest}"
 
 
 def get_preferred_browser(config_dir: Path | None = None) -> dict[str, Any]:
@@ -191,6 +264,7 @@ class TeamsBrowserController:
         account_hint: str | None = None,
     ) -> dict[str, Any]:
         target_url = TEAMS_PERSONAL_WEB_URL if personal_teams else TEAMS_WEB_URL
+        page: Any = None
         try:
             _client, page, meta = self._open_bridge_page(
                 target_url=target_url,
@@ -235,6 +309,12 @@ class TeamsBrowserController:
             return {"status": "twin_bridge_unavailable", "error": str(exc)}
         except Exception as exc:
             return {"status": "browser_not_ready", "error": str(exc)}
+        finally:
+            if page is not None:
+                try:
+                    page.clear_indicator()
+                except Exception:
+                    pass
 
     def sync_browser(
         self,
@@ -246,6 +326,7 @@ class TeamsBrowserController:
     ) -> dict[str, Any]:
         pol = self._policy()
         pol.assert_allowed(account_id=account_hint or "")
+        page: Any = None
         try:
             _client, page, meta = self._open_bridge_page(
                 target_url=TEAMS_WEB_URL,
@@ -268,8 +349,36 @@ class TeamsBrowserController:
               const msgs = [];
               const mNodes = document.querySelectorAll('[data-tid="chat-pane-message"], [data-tid="messageBodyContent"], [role="article"]');
               for (const m of Array.from(mNodes).slice(-30)) {
-                const txt = (m.innerText || '').trim();
-                if (txt) msgs.push(txt.slice(0, 1200));
+                const txt = (m.innerText || '').trim().slice(0, 1200);
+                const domId = (m.getAttribute('data-mid') || m.getAttribute('data-message-id') || m.id || '').slice(0, 120);
+                const senderEl = m.querySelector('[data-tid="message-author-name"], [data-tid*="author"]');
+                const sender = (senderEl ? (senderEl.innerText || senderEl.textContent || '') : '').trim().slice(0, 120);
+                const attachments = [];
+                for (const img of Array.from(m.querySelectorAll('img[src]'))) {
+                  const cls = String(img.className || '');
+                  const tid = String(img.getAttribute('data-tid') || '');
+                  if (img.closest('[data-tid*="avatar"]') || (/avatar|emoji/i.test(cls) && !/image|attachment|media/i.test(tid))) {
+                    continue;
+                  }
+                  const src = (img.getAttribute('src') || '').trim();
+                  if (src) {
+                    attachments.push({ kind: 'image', src: src.slice(0, 500), alt: (img.getAttribute('alt') || '').slice(0, 200) });
+                  }
+                }
+                for (const media of Array.from(m.querySelectorAll('video, audio'))) {
+                  const src = (media.getAttribute('src') || media.currentSrc || '').trim();
+                  attachments.push({ kind: media.tagName.toLowerCase(), src: src.slice(0, 500) });
+                }
+                for (const att of Array.from(m.querySelectorAll('[data-tid*="attachment"], [data-tid*="file"], a[download], a[href*="sharepoint.com"], a[href*="/files/"]'))) {
+                  const name = (att.innerText || att.getAttribute('aria-label') || att.getAttribute('title') || '').trim().slice(0, 200);
+                  const href = (att.getAttribute('href') || '').trim().slice(0, 500);
+                  if (name || href) {
+                    attachments.push({ kind: 'attachment', name, href });
+                  }
+                }
+                if (txt || attachments.length > 0) {
+                  msgs.push({ text: txt, attachments, sender, dom_id: domId });
+                }
               }
               return { title: document.title, url: location.href, items, msgs };
             })()
@@ -289,14 +398,27 @@ class TeamsBrowserController:
                 external_chat_id="teams_web_active",
                 web_url=str(data.get("url") or TEAMS_WEB_URL),
             )
-            for idx, mtxt in enumerate((data.get("msgs") or [])[:limit]):
+            for idx, item in enumerate((data.get("msgs") or [])[:limit]):
+                if isinstance(item, dict):
+                    mtxt = str(item.get("text") or "").strip()
+                    attachments = [a for a in (item.get("attachments") or []) if isinstance(a, dict)]
+                    sender_name = str(item.get("sender") or "").strip() or "Teams Web"
+                    dom_id = str(item.get("dom_id") or "").strip()
+                else:
+                    mtxt = str(item or "").strip()
+                    attachments = []
+                    sender_name = "Teams Web"
+                    dom_id = ""
+                if not mtxt and not attachments:
+                    continue
                 self.vault.upsert_message(
                     scope="chats",
                     chat_id=chat["chat_id"],
                     account_id=acct_id,
-                    external_message_id=f"web_{idx}_{hash(mtxt) & 0xFFFF}",
-                    sender_name="Teams Web",
-                    body=str(mtxt),
+                    external_message_id=_deterministic_web_message_id(idx, mtxt, attachments, dom_id=dom_id),
+                    sender_name=sender_name,
+                    body=mtxt,
+                    attachments=attachments,
                     source="twin_bridge",
                 )
                 synced_msgs += 1
@@ -310,6 +432,78 @@ class TeamsBrowserController:
             return {"status": "twin_bridge_unavailable", "error": str(exc)}
         except Exception as exc:
             return {"status": "browser_sync_error", "error": str(exc)}
+        finally:
+            if page is not None:
+                try:
+                    page.clear_indicator()
+                except Exception:
+                    pass
+
+    def _read_active_thread_header(self, page: Any) -> str:
+        header_js = """
+        (() => {
+          const sels = [
+            '[data-tid="chat-title"]',
+            '[data-tid="channel-header-title"]',
+            '[data-tid="thread-header-title"]',
+            '[data-tid="header-title"]',
+            '[role="main"] header h1',
+            '[role="main"] header h2',
+            '[role="main"] [role="heading"]',
+            'header h1',
+            'header h2'
+          ];
+          for (const sel of sels) {
+            const el = document.querySelector(sel);
+            if (el) {
+              const t = (el.innerText || el.textContent || '').trim();
+              if (t) return t.slice(0, 240);
+            }
+          }
+          return '';
+        })()
+        """
+        res = page.client.dispatch(
+            "scripting.action",
+            {"tabId": page.tab_id, "action": "evaluate", "args": {"expression": header_js}},
+            timeout=10.0,
+        )
+        raw = (res or {}).get("result")
+        if isinstance(raw, dict):
+            return str(raw.get("header") or raw.get("title") or "").strip()
+        return str(raw or "").strip()
+
+    def _click_sidebar_target(self, page: Any, target: str) -> bool:
+        target_json = json.dumps(_norm_text(target))
+        click_js = f"""
+        (() => {{
+          const tgt = {target_json};
+          if (!tgt) return false;
+          const norm = (s) => String(s || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+          const rows = document.querySelectorAll(
+            '[data-tid*="chat-list-item"], [data-tid*="channel-list-item"], [role="treeitem"], [role="listitem"]'
+          );
+          for (const el of Array.from(rows)) {{
+            const label = norm(el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '');
+            if (!label) continue;
+            const lines = String(el.innerText || '').split(/\\r?\\n/).map(norm).filter(Boolean);
+            const matched = label === tgt || lines.includes(tgt) || (
+              label.startsWith(tgt) && label.length > tgt.length && !/[a-z0-9]/.test(label[tgt.length])
+            );
+            if (matched) {{
+              el.click();
+              return true;
+            }}
+          }}
+          return false;
+        }})()
+        """
+        res = page.client.dispatch(
+            "scripting.action",
+            {"tabId": page.tab_id, "action": "evaluate", "args": {"expression": click_js}},
+            timeout=10.0,
+        )
+        return bool((res or {}).get("result"))
 
     def send_browser_message(
         self,
@@ -354,9 +548,22 @@ class TeamsBrowserController:
                 "confirm_hint": "Review target and message text, then pass dry_run=False, confirm=True.",
             }
 
+        target_clean = str(target or "").strip()
+        if not target_clean:
+            return {"status": "send_error", "target": target, "error": "Target chat, channel, or Teams URL is required."}
+
+        is_url_target = _is_http_url(target_clean)
+        if is_url_target and not _is_allowed_teams_url(target_clean):
+            return {
+                "status": "send_error",
+                "target": target,
+                "error": f"Refusing to navigate/send: target URL {target_clean!r} is outside allowed Teams origins.",
+            }
+
+        page: Any = None
         try:
             _client, page, _meta = self._open_bridge_page(
-                target_url=TEAMS_WEB_URL,
+                target_url=target_clean if is_url_target else TEAMS_WEB_URL,
                 browser_id=browser_id,
                 profile_directory=profile_directory,
                 account_hint=account_hint,
@@ -365,6 +572,42 @@ class TeamsBrowserController:
             )
             if any(h in page.url.lower() for h in _LOGIN_HINTS):
                 return {"status": "needs_user_login", "url": page.url}
+
+            active_header = ""
+            if is_url_target:
+                if not _urls_match(page.url, target_clean):
+                    page.goto(target_clean)
+                    page.wait_for_timeout(1200)
+                if any(h in page.url.lower() for h in _LOGIN_HINTS):
+                    return {"status": "needs_user_login", "url": page.url}
+                if not _urls_match(page.url, target_clean):
+                    return {
+                        "status": "target_mismatch",
+                        "mode": "twin_bridge",
+                        "target": target,
+                        "active_url": page.url,
+                        "error": f"Refusing to send: active URL {page.url!r} does not match target URL {target_clean!r}.",
+                    }
+                active_header = self._read_active_thread_header(page)
+            else:
+                active_header = self._read_active_thread_header(page)
+                if not _header_matches_target(active_header, target_clean):
+                    if self._click_sidebar_target(page, target_clean):
+                        page.wait_for_timeout(1000)
+                        active_header = self._read_active_thread_header(page)
+                if not _header_matches_target(active_header, target_clean):
+                    return {
+                        "status": "target_mismatch",
+                        "mode": "twin_bridge",
+                        "target": target,
+                        "active_header": active_header,
+                        "active_url": page.url,
+                        "error": (
+                            f"Refusing to send: active Teams thread header {active_header!r} "
+                            f"does not match target {target_clean!r}."
+                        ),
+                    }
+
             box = page.locator('[contenteditable="true"][role="textbox"], div[data-tid="ckeditor"]').first
             box.wait_for(state="visible", timeout=10_000)
             box.fill(body)
@@ -375,6 +618,18 @@ class TeamsBrowserController:
                 dry_run=False,
                 summary=f"Sent browser Teams message to {target}",
             )
-            return {"status": "sent", "mode": "twin_bridge", "target": target}
+            return {
+                "status": "sent",
+                "mode": "twin_bridge",
+                "target": target,
+                "verified_header": active_header,
+                "url": page.url,
+            }
         except Exception as exc:
             return {"status": "send_error", "error": str(exc)}
+        finally:
+            if page is not None:
+                try:
+                    page.clear_indicator()
+                except Exception:
+                    pass

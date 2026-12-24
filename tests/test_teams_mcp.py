@@ -455,3 +455,250 @@ def test_cli_parser_and_policy_commands(tmp_path: Path, monkeypatch: pytest.Monk
     host_out = json.loads(capsys.readouterr().out)
     assert host_out["port"] == 8825
     assert host_out["mode"] == "local_only"
+
+
+def test_live_browser_target_verification_fail_closed_and_clear_indicator(tmp_path: Path) -> None:
+    cfg = tmp_path / "state"
+    vault = TeamsVault(db_path=tmp_path / "vault" / "teams.db", config_dir=cfg)
+    browser = TeamsBrowserController(vault=vault, config_dir=cfg)
+
+    class FakeBox:
+        def __init__(self, fills: list[str]) -> None:
+            self._fills = fills
+
+        @property
+        def first(self) -> "FakeBox":
+            return self
+
+        def wait_for(self, *, state: str = "visible", timeout: float = 10_000) -> None:
+            return None
+
+        def fill(self, value: str) -> None:
+            self._fills.append(value)
+
+    class FakeKeyboard:
+        def __init__(self, keys: list[str]) -> None:
+            self._keys = keys
+
+        def press(self, key: str) -> None:
+            self._keys.append(key)
+
+    class FakeClient:
+        def __init__(self, handler: Any) -> None:
+            self._handler = handler
+
+        def dispatch(self, action: str, params: dict[str, Any], timeout: float = 10.0) -> dict[str, Any]:
+            return self._handler(action, params)
+
+    class FakePage:
+        def __init__(self, url: str, handler: Any) -> None:
+            self.url = url
+            self.tab_id = 42
+            self.client = FakeClient(handler)
+            self.fills: list[str] = []
+            self.keys: list[str] = []
+            self.gotos: list[str] = []
+            self.cleared = 0
+            self.locator_calls = 0
+            self.keyboard = FakeKeyboard(self.keys)
+
+        def goto(self, url: str) -> None:
+            self.gotos.append(url)
+            if "follow-redirect" in url or "19:jordan" in url:
+                self.url = url
+
+        def wait_for_timeout(self, ms: float) -> None:
+            return None
+
+        def locator(self, selector: str) -> FakeBox:
+            self.locator_calls += 1
+            return FakeBox(self.fills)
+
+        def clear_indicator(self) -> None:
+            self.cleared += 1
+
+    # 1. Non-Teams HTTP target fails closed before opening or typing
+    bad_origin = browser.send_browser_message(
+        target="https://evil.example.com/chat",
+        body="Should never send",
+        dry_run=False,
+        confirm=True,
+    )
+    assert bad_origin["status"] == "send_error"
+
+    # 2. Mismatched active header + sidebar miss -> fail closed BEFORE touching composer, clear_indicator called
+    wrong_page = FakePage(
+        "https://teams.microsoft.com/v2/",
+        lambda action, params: {"result": "Finance Channel"}
+        if "querySelector(sel)" in params["args"]["expression"]
+        else {"result": False},
+    )
+    with patch.object(browser, "_open_bridge_page", return_value=(wrong_page.client, wrong_page, {})):
+        res_mismatch = browser.send_browser_message(
+            target="Jordan Kim",
+            body="Should not type into Finance Channel",
+            dry_run=False,
+            confirm=True,
+        )
+    assert res_mismatch["status"] == "target_mismatch"
+    assert wrong_page.locator_calls == 0
+    assert wrong_page.fills == []
+    assert wrong_page.keys == []
+    assert wrong_page.cleared == 1
+
+    # 3. Sidebar click switches active thread header to target -> sends message and clears indicator
+    state = {"header": "Finance Channel"}
+
+    def switch_handler(action: str, params: dict[str, Any]) -> dict[str, Any]:
+        expr = params["args"]["expression"]
+        if "el.click()" in expr:
+            state["header"] = "Jordan Kim"
+            return {"result": True}
+        return {"result": state["header"]}
+
+    switch_page = FakePage("https://teams.microsoft.com/v2/", switch_handler)
+    with patch.object(browser, "_open_bridge_page", return_value=(switch_page.client, switch_page, {})):
+        res_ok = browser.send_browser_message(
+            target="Jordan Kim",
+            body="Hello Jordan!",
+            dry_run=False,
+            confirm=True,
+        )
+    assert res_ok["status"] == "sent"
+    assert res_ok["verified_header"] == "Jordan Kim"
+    assert switch_page.fills == ["Hello Jordan!"]
+    assert switch_page.keys == ["Enter"]
+    assert switch_page.cleared == 1
+
+    # 4. URL target: if page.goto fails to land on target URL, fail closed without typing; if it lands, send cleanly
+    stuck_page = FakePage(
+        "https://teams.microsoft.com/v2/",
+        lambda action, params: {"result": ""},
+    )
+    with patch.object(browser, "_open_bridge_page", return_value=(stuck_page.client, stuck_page, {})):
+        res_url_fail = browser.send_browser_message(
+            target="https://teams.microsoft.com/l/chat/19:other@unq.gbl.spaces/0",
+            body="Should not send when URL stays on /v2/",
+            dry_run=False,
+            confirm=True,
+        )
+    assert res_url_fail["status"] == "target_mismatch"
+    assert stuck_page.gotos == ["https://teams.microsoft.com/l/chat/19:other@unq.gbl.spaces/0"]
+    assert stuck_page.fills == []
+    assert stuck_page.cleared == 1
+
+    url_ok_page = FakePage(
+        "https://teams.microsoft.com/v2/",
+        lambda action, params: {"result": "Jordan Kim"},
+    )
+    target_chat_url = "https://teams.microsoft.com/l/chat/19:jordan@unq.gbl.spaces/0"
+    with patch.object(browser, "_open_bridge_page", return_value=(url_ok_page.client, url_ok_page, {})):
+        res_url_ok = browser.send_browser_message(
+            target=target_chat_url,
+            body="Direct URL send",
+            dry_run=False,
+            confirm=True,
+        )
+    assert res_url_ok["status"] == "sent"
+    assert url_ok_page.gotos == [target_chat_url]
+    assert url_ok_page.fills == ["Direct URL send"]
+    assert url_ok_page.keys == ["Enter"]
+    assert url_ok_page.cleared == 1
+
+
+def test_live_browser_sync_sha256_media_only_and_clear_indicator(tmp_path: Path) -> None:
+    cfg = tmp_path / "state"
+    vault = TeamsVault(db_path=tmp_path / "vault" / "teams.db", config_dir=cfg)
+    browser = TeamsBrowserController(vault=vault, config_dir=cfg)
+
+    media_att = {"kind": "image", "src": "https://teams.microsoft.com/media/chart.png", "alt": "Q1 Chart"}
+    dom_payload = {
+        "title": "Teams Web | QA Thread",
+        "url": "https://teams.microsoft.com/l/chat/19:qa@thread/0",
+        "items": ["QA Thread"],
+        "msgs": [
+            {"text": "", "attachments": [media_att], "sender": "Jordan Kim", "dom_id": "mid_img_1"},
+            {"text": "See chart above", "attachments": [], "sender": "Alex Rivera", "dom_id": "mid_txt_2"},
+        ],
+    }
+
+    class FakeSyncClient:
+        def __init__(self, fail: bool = False) -> None:
+            self.fail = fail
+
+        def dispatch(self, action: str, params: dict[str, Any], timeout: float = 15.0) -> dict[str, Any]:
+            if self.fail:
+                raise RuntimeError("bridge timeout")
+            return {"result": dom_payload}
+
+    class FakeSyncPage:
+        def __init__(self, fail: bool = False) -> None:
+            self.url = "https://teams.microsoft.com/l/chat/19:qa@thread/0"
+            self.tab_id = 77
+            self.client = FakeSyncClient(fail=fail)
+            self.cleared = 0
+
+        def clear_indicator(self) -> None:
+            self.cleared += 1
+
+    page1 = FakeSyncPage(fail=False)
+    with patch.object(
+        browser,
+        "_open_bridge_page",
+        return_value=(page1.client, page1, {"profile_directory": "Default"}),
+    ):
+        sync1 = browser.sync_browser(limit=25)
+    assert sync1["status"] == "synced"
+    assert sync1["synced"]["messages"] == 2
+    assert page1.cleared == 1
+
+    # Syncing same messages again must yield identical deterministic SHA-256 external_message_ids (no duplicates)
+    page2 = FakeSyncPage(fail=False)
+    with patch.object(
+        browser,
+        "_open_bridge_page",
+        return_value=(page2.client, page2, {"profile_directory": "Default"}),
+    ):
+        sync2 = browser.sync_browser(limit=25)
+    assert sync2["status"] == "synced"
+    assert page2.cleared == 1
+
+    msgs = vault.get_messages()
+    assert len(msgs) == 2
+    media_msgs = [m for m in msgs if m["attachments"]]
+    assert len(media_msgs) == 1
+    assert media_msgs[0]["body"] == ""
+    assert media_msgs[0]["attachments"] == [media_att]
+    expected_seed = json.dumps(
+        {"dom_id": "mid_img_1", "text": "", "attachments": [media_att]},
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    expected_ext_id = f"web_0_{hashlib.sha256(expected_seed.encode('utf-8')).hexdigest()[:16]}"
+    assert media_msgs[0]["external_message_id"] == expected_ext_id
+
+    # Exception during sync still calls clear_indicator() in finally
+    err_page = FakeSyncPage(fail=True)
+    with patch.object(
+        browser,
+        "_open_bridge_page",
+        return_value=(err_page.client, err_page, {"profile_directory": "Default"}),
+    ):
+        sync_err = browser.sync_browser(limit=25)
+    assert sync_err["status"] == "browser_sync_error"
+    assert err_page.cleared == 1
+
+    # connect_session also clears indicator in finally
+    conn_page = FakeSyncPage(fail=False)
+    with patch.object(
+        browser,
+        "_open_bridge_page",
+        return_value=(
+            conn_page.client,
+            conn_page,
+            {"browser_id": "chrome", "profile_directory": "Default"},
+        ),
+    ):
+        conn_res = browser.connect_session()
+    assert conn_res["status"] == "connected"
+    assert conn_page.cleared == 1
