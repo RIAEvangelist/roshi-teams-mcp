@@ -1,0 +1,30 @@
+{
+  "name": "roshi-teams-mcp",
+  "displayName": "Roshi's Teams MCP",
+  "version": "0.1.0",
+  "description": "100% local Microsoft Teams MCP (TWiN's Bridge Web + Microsoft Graph API + offline export importer) with SHA-256 FTS5 vault, meeting transcripts, shared files, watch rules, and dry-run-safe Studio dashboard.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-teams-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-teams-mcp",
+  "logo": "assets/logo.png",
+  "daemon": {
+    "port": 8825,
+    "hostname": "roshi.teams.local",
+    "health_path": "/api/v1/health",
+    "args": [
+      "-m",
+      "teams_mcp.cli",
+      "hosting",
+      "start"
+    ]
+  },
+  "suggestedPrompts": [
+    "Connect Microsoft Teams via TWiN's Bridge and check my Teams MCP status",
+    "Import my Teams export ZIP or .vtt meeting transcript into my local FTS5 vault and search for action items",
+    "Stage a dry-run preview of a Microsoft Teams channel update before sending",
+    "Open Roshi's Teams Studio dashboard at https://roshi.teams.local/ and browse my channels, chats, and transcripts"
+  ]
+}

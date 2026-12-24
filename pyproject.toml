@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roshi-teams-mcp"
+version = "0.1.0"
+description = "Roshi's Teams MCP — 100% local Microsoft Teams MCP (TWiN's Bridge Web + Microsoft Graph API + offline export importer) with SHA-256 FTS5 vault, meeting transcripts, shared files, watch rules, and Studio dashboard."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "RIAEvangelist (Roshi)", email = "flashevangelist@gmail.com" },
+]
+keywords = [
+    "microsoft-teams",
+    "teams",
+    "microsoft-graph",
+    "transcripts",
+    "webvtt",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "hermes",
+    "antigravity",
+    "claude",
+    "codex",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications",
+]
+dependencies = [
+    "mcp>=1.6.0",
+    "httpx>=0.27.0",
+    "playwright>=1.48.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.urls]
+Homepage = "https://riaevangelist.github.io/roshi-teams-mcp/"
+Documentation = "https://riaevangelist.github.io/roshi-teams-mcp/"
+Repository = "https://github.com/RIAEvangelist/roshi-teams-mcp"
+Issues = "https://github.com/RIAEvangelist/roshi-teams-mcp/issues"
+
+[project.scripts]
+roshi-teams-server = "teams_mcp.server:main"
+roshi-teams-cli = "teams_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["teams_mcp*"]

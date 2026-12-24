@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MCP Tools &amp; CLI — Roshi's Teams MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" />Roshi's Teams MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="modes.html">Connection Modes</a>
+    <a class="active" href="tools.html">MCP Tools &amp; CLI</a>
+    <a href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <h1>MCP Tools &amp; Standalone CLI Reference</h1>
+  <table>
+    <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>teams_doctor</code></td><td>Vault stats, TWiN's Bridge status, privacy policy &amp; Roshi ecosystem diagnostics</td></tr>
+      <tr><td><code>connect_teams_browser</code></td><td>Connect Work/School or Personal Microsoft Teams Web via TWiN's Bridge</td></tr>
+      <tr><td><code>store_teams_api_credentials_tool</code> / <code>verify_teams_api_account</code></td><td>Encrypt &amp; verify Microsoft Graph API credentials</td></tr>
+      <tr><td><code>sync_teams</code></td><td>Sync Teams, channels, chats, meeting transcripts &amp; files via browser or Graph API</td></tr>
+      <tr><td><code>search_teams_vault</code></td><td>Cross-scope SQLite FTS5 search with policy filtering &amp; redaction</td></tr>
+      <tr><td><code>list_teams</code> / <code>list_channels</code> / <code>list_chats</code> / <code>get_messages</code></td><td>Browse teams, channels &amp; 1:1/group chat threads</td></tr>
+      <tr><td><code>list_meeting_transcripts</code> / <code>list_files</code></td><td>Read parsed meeting transcripts/captions &amp; shared files metadata</td></tr>
+      <tr><td><code>send_channel_message</code> / <code>send_chat_message</code> / <code>create_team_channel</code></td><td>Dry-run-gated channel posts, replies, DMs &amp; channel creation (<code>dry_run=True</code> default)</td></tr>
+      <tr><td><code>import_teams_data_export</code> / <code>export_teams_archive</code></td><td>Ingest offline Teams exports or write SHA-256 verified archive bundles</td></tr>
+      <tr><td><code>manage_drafts</code> / <code>manage_watch_rules</code> / <code>manage_privacy_policy</code></td><td>Staged drafts, keyword/sender alerts &amp; local safety policy</td></tr>
+      <tr><td><code>manage_hosting</code> / <code>open_dashboard</code></td><td>Local-Only / opt-in Intranet QR hosting and native desktop Studio window</td></tr>
+    </tbody>
+  </table>
+</main>
+<footer><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+</body>
+</html>

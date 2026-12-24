@@ -1,0 +1,15 @@
+{
+  "name": "roshi-teams-mcp",
+  "owner": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "plugins": [
+    {
+      "name": "roshi-teams-mcp",
+      "source": ".",
+      "description": "100% local Microsoft Teams MCP (TWiN's Bridge Web + Graph API + offline export importer) with SHA-256 FTS5 vault, meeting transcripts, and Studio dashboard.",
+      "version": "0.1.0"
+    }
+  ]
+}

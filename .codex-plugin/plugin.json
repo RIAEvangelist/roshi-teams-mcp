@@ -1,0 +1,11 @@
+{
+  "name": "roshi-teams-mcp",
+  "version": "0.1.0",
+  "description": "100% local Microsoft Teams MCP (TWiN's Bridge Web + Graph API + offline export importer) with SHA-256 FTS5 vault and meeting transcripts.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-teams-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-teams-mcp"
+}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy &amp; Safety — Roshi's Teams MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" />Roshi's Teams MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="modes.html">Connection Modes</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a class="active" href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <h1>Privacy, Encryption &amp; Safety Invariants</h1>
+  <div class="grid">
+    <div class="card">
+      <h3>Dry-Run Preview First</h3>
+      <p>Every outbound mutation (channel posts, thread replies, chat messages, channel creation) stages a preview draft by default and requires explicit <code>dry_run=False, confirm=True</code>.</p>
+    </div>
+    <div class="card">
+      <h3>CLI-Lockable Policy</h3>
+      <p>Run <code>roshi-teams-cli policy lock</code> or <code>read-only-on</code> so no AI agent can weaken ignore lists, redaction rules, or scope allowlists.</p>
+    </div>
+    <div class="card">
+      <h3>Encrypted Local Storage</h3>
+      <p>Secrets live strictly outside source repos under <code>TWiN/Roshi-MCP/teams/state/tokens/</code> encrypted via Windows DPAPI or owner-only PBKDF2-HMAC-SHA256.</p>
+    </div>
+    <div class="card">
+      <h3>Smart App Control / Avast Safe</h3>
+      <p>Strictly zero runtime PE <code>.exe</code> patching — launches with authentic signed Python executables and in-process titles.</p>
+    </div>
+  </div>
+</main>
+<footer><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+</body>
+</html>

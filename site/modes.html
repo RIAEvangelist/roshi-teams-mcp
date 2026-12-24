@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Connection Modes — Roshi's Teams MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" />Roshi's Teams MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a class="active" href="modes.html">Connection Modes</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a href="security.html">Privacy &amp; Safety</a>
+    <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repo ↗</a>
+  </div>
+</nav>
+<main class="wrap">
+  <h1>Hybrid Microsoft Teams Connection Modes</h1>
+  <div class="grid">
+    <div class="card">
+      <h3>1. TWiN's Bridge MV3 (Default Live Web Mode)</h3>
+      <p>Connects to your signed-in Chrome/Edge profile on <code>teams.microsoft.com</code> or <code>teams.live.com</code> with zero remote-debugging prompts, zero browser freezes, and Roshi's visual "Under Agent Control" tab indicator.</p>
+    </div>
+    <div class="card">
+      <h3>2. Official Microsoft Graph API</h3>
+      <p>Store Microsoft Graph OAuth tokens encrypted locally via Windows DPAPI / <code>0600</code> PBKDF2-HMAC-SHA256 to sync joined teams, channels, threaded messages, 1:1 &amp; group chats, online meeting WebVTT transcripts, and shared DriveItems.</p>
+    </div>
+    <div class="card">
+      <h3>3. Offline Teams &amp; WebVTT Importer</h3>
+      <p>Import Teams privacy export ZIPs (<code>messages.json</code>), Graph JSON dumps, and meeting transcripts (<code>.vtt</code> with <code>&lt;v Speaker&gt;</code> tags or <code>.srt</code>) directly into SQLite FTS5.</p>
+    </div>
+  </div>
+</main>
+<footer><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+</body>
+</html>
