@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,35 +8,52 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" />Roshi's Teams MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="modes.html">Connection Modes</a>
-    <a class="active" href="tools.html">MCP Tools &amp; CLI</a>
-    <a href="security.html">Privacy &amp; Safety</a>
-    <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repo ↗</a>
+<a class="skip-link" href="#main-content" data-i18n="skip_main">Skip to main content</a>
+<header class="nav" role="banner">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Teams MCP logo" /><span>Roshi's Teams MCP</span></a>
+  <div class="nav-controls">
+    <label class="sr-only" for="site-lang-select" data-i18n="lang_label">Language</label>
+    <select id="site-lang-select" class="lang-select" aria-label="Language selector">
+      <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option>
+      <option value="de">DE</option><option value="ja">JA</option><option value="ko">KO</option>
+      <option value="zh">ZH</option><option value="ar">AR</option><option value="pt">PT</option><option value="hi">HI</option>
+    </select>
+    <button id="nav-toggle" type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
   </div>
-</nav>
-<main class="wrap">
+  <nav class="nav-actions" aria-label="Primary navigation">
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="modes.html" data-i18n="nav_modes">Connection Modes</a>
+      <a class="active" aria-current="page" href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a href="security.html" data-i18n="nav_security">Privacy &amp; Safety</a>
+      <a href="https://github.com/RIAEvangelist/roshi-teams-mcp" data-i18n="nav_github">GitHub Repo ↗</a>
+    </div>
+  </nav>
+</header>
+<div id="site-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<main id="main-content" class="wrap" tabindex="-1">
   <h1>MCP Tools &amp; Standalone CLI Reference</h1>
-  <table>
-    <thead><tr><th>Tool</th><th>Purpose</th></tr></thead>
-    <tbody>
-      <tr><td><code>teams_doctor</code></td><td>Vault stats, TWiN's Bridge status, privacy policy &amp; Roshi ecosystem diagnostics</td></tr>
-      <tr><td><code>connect_teams_browser</code></td><td>Connect Work/School or Personal Microsoft Teams Web via TWiN's Bridge</td></tr>
-      <tr><td><code>store_teams_api_credentials_tool</code> / <code>verify_teams_api_account</code></td><td>Encrypt &amp; verify Microsoft Graph API credentials</td></tr>
-      <tr><td><code>sync_teams</code></td><td>Sync Teams, channels, chats, meeting transcripts &amp; files via browser or Graph API</td></tr>
-      <tr><td><code>search_teams_vault</code></td><td>Cross-scope SQLite FTS5 search with policy filtering &amp; redaction</td></tr>
-      <tr><td><code>list_teams</code> / <code>list_channels</code> / <code>list_chats</code> / <code>get_messages</code></td><td>Browse teams, channels &amp; 1:1/group chat threads</td></tr>
-      <tr><td><code>list_meeting_transcripts</code> / <code>list_files</code></td><td>Read parsed meeting transcripts/captions &amp; shared files metadata</td></tr>
-      <tr><td><code>send_channel_message</code> / <code>send_chat_message</code> / <code>create_team_channel</code></td><td>Dry-run-gated channel posts, replies, DMs &amp; channel creation (<code>dry_run=True</code> default)</td></tr>
-      <tr><td><code>import_teams_data_export</code> / <code>export_teams_archive</code></td><td>Ingest offline Teams exports or write SHA-256 verified archive bundles</td></tr>
-      <tr><td><code>manage_drafts</code> / <code>manage_watch_rules</code> / <code>manage_privacy_policy</code></td><td>Staged drafts, keyword/sender alerts &amp; local safety policy</td></tr>
-      <tr><td><code>manage_hosting</code> / <code>open_dashboard</code></td><td>Local-Only / opt-in Intranet QR hosting and native desktop Studio window</td></tr>
-    </tbody>
-  </table>
+  <div class="table-wrap" role="region" tabindex="0" aria-labelledby="tools-table-caption">
+    <table>
+      <caption id="tools-table-caption">Roshi's Teams MCP tool catalog and local operations</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>teams_doctor</code></td><td>Vault stats, TWiN's Bridge status, privacy policy &amp; Roshi ecosystem diagnostics</td></tr>
+        <tr><td><code>connect_teams_browser</code></td><td>Connect Work/School or Personal Microsoft Teams Web via TWiN's Bridge</td></tr>
+        <tr><td><code>store_teams_api_credentials_tool</code> / <code>verify_teams_api_account</code></td><td>Encrypt &amp; verify Microsoft Graph API credentials</td></tr>
+        <tr><td><code>sync_teams</code></td><td>Sync Teams, channels, chats, meeting transcripts &amp; files via browser or Graph API</td></tr>
+        <tr><td><code>search_teams_vault</code></td><td>Cross-scope SQLite FTS5 search with policy filtering &amp; redaction</td></tr>
+        <tr><td><code>list_teams</code> / <code>list_channels</code> / <code>list_chats</code> / <code>get_messages</code></td><td>Browse teams, channels &amp; 1:1/group chat threads</td></tr>
+        <tr><td><code>list_meeting_transcripts</code> / <code>list_files</code></td><td>Read parsed meeting transcripts/captions &amp; shared files metadata</td></tr>
+        <tr><td><code>send_channel_message</code> / <code>send_chat_message</code> / <code>create_team_channel</code></td><td>Dry-run-gated channel posts, replies, DMs &amp; channel creation (<code>dry_run=True</code> default)</td></tr>
+        <tr><td><code>import_teams_data_export</code> / <code>export_teams_archive</code></td><td>Ingest offline Teams exports or write SHA-256 verified archive bundles</td></tr>
+        <tr><td><code>manage_drafts</code> / <code>manage_watch_rules</code> / <code>manage_privacy_policy</code></td><td>Staged drafts, keyword/sender alerts &amp; local safety policy</td></tr>
+        <tr><td><code>manage_hosting</code> / <code>open_dashboard</code></td><td>Local-Only / opt-in Intranet QR hosting and native desktop Studio window</td></tr>
+      </tbody>
+    </table>
+  </div>
 </main>
-<footer><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+<footer role="contentinfo"><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+<script src="i18n.js" defer></script>
 </body>
 </html>

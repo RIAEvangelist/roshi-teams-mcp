@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,37 +8,51 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" />Roshi's Teams MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="modes.html">Connection Modes</a>
-    <a href="tools.html">MCP Tools &amp; CLI</a>
-    <a class="active" href="security.html">Privacy &amp; Safety</a>
-    <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repo ↗</a>
+<a class="skip-link" href="#main-content" data-i18n="skip_main">Skip to main content</a>
+<header class="nav" role="banner">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Teams MCP logo" /><span>Roshi's Teams MCP</span></a>
+  <div class="nav-controls">
+    <label class="sr-only" for="site-lang-select" data-i18n="lang_label">Language</label>
+    <select id="site-lang-select" class="lang-select" aria-label="Language selector">
+      <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option>
+      <option value="de">DE</option><option value="ja">JA</option><option value="ko">KO</option>
+      <option value="zh">ZH</option><option value="ar">AR</option><option value="pt">PT</option><option value="hi">HI</option>
+    </select>
+    <button id="nav-toggle" type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
   </div>
-</nav>
-<main class="wrap">
+  <nav class="nav-actions" aria-label="Primary navigation">
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="modes.html" data-i18n="nav_modes">Connection Modes</a>
+      <a href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a class="active" aria-current="page" href="security.html" data-i18n="nav_security">Privacy &amp; Safety</a>
+      <a href="https://github.com/RIAEvangelist/roshi-teams-mcp" data-i18n="nav_github">GitHub Repo ↗</a>
+    </div>
+  </nav>
+</header>
+<div id="site-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<main id="main-content" class="wrap" tabindex="-1">
   <h1>Privacy, Encryption &amp; Safety Invariants</h1>
   <div class="grid">
     <div class="card">
-      <h3>Dry-Run Preview First</h3>
+      <h2>Dry-Run Preview First</h2>
       <p>Every outbound mutation (channel posts, thread replies, chat messages, channel creation) stages a preview draft by default and requires explicit <code>dry_run=False, confirm=True</code>.</p>
     </div>
     <div class="card">
-      <h3>CLI-Lockable Policy</h3>
+      <h2>CLI-Lockable Policy</h2>
       <p>Run <code>roshi-teams-cli policy lock</code> or <code>read-only-on</code> so no AI agent can weaken ignore lists, redaction rules, or scope allowlists.</p>
     </div>
     <div class="card">
-      <h3>Encrypted Local Storage</h3>
+      <h2>Encrypted Local Storage</h2>
       <p>Secrets live strictly outside source repos under <code>TWiN/Roshi-MCP/teams/state/tokens/</code> encrypted via Windows DPAPI or owner-only PBKDF2-HMAC-SHA256.</p>
     </div>
     <div class="card">
-      <h3>Smart App Control / Avast Safe</h3>
+      <h2>Smart App Control / Avast Safe</h2>
       <p>Strictly zero runtime PE <code>.exe</code> patching — launches with authentic signed Python executables and in-process titles.</p>
     </div>
   </div>
 </main>
-<footer><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+<footer role="contentinfo"><a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repository</a> · Runs 100% locally.</footer>
+<script src="i18n.js" defer></script>
 </body>
 </html>

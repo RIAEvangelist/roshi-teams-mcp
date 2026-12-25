@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,39 +8,53 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" />Roshi's Teams MCP</a>
-  <div class="nav-links">
-    <a class="active" href="index.html">Overview</a>
-    <a href="modes.html">Connection Modes</a>
-    <a href="tools.html">MCP Tools &amp; CLI</a>
-    <a href="security.html">Privacy &amp; Safety</a>
-    <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub Repo ↗</a>
+<a class="skip-link" href="#main-content" data-i18n="skip_main">Skip to main content</a>
+<header class="nav" role="banner">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Teams MCP logo" /><span>Roshi's Teams MCP</span></a>
+  <div class="nav-controls">
+    <label class="sr-only" for="site-lang-select" data-i18n="lang_label">Language</label>
+    <select id="site-lang-select" class="lang-select" aria-label="Language selector">
+      <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option>
+      <option value="de">DE</option><option value="ja">JA</option><option value="ko">KO</option>
+      <option value="zh">ZH</option><option value="ar">AR</option><option value="pt">PT</option><option value="hi">HI</option>
+    </select>
+    <button id="nav-toggle" type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
   </div>
-</nav>
-<main class="wrap">
+  <nav class="nav-actions" aria-label="Primary navigation">
+    <div id="nav-links" class="nav-links">
+      <a class="active" aria-current="page" href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="modes.html" data-i18n="nav_modes">Connection Modes</a>
+      <a href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a href="security.html" data-i18n="nav_security">Privacy &amp; Safety</a>
+      <a href="https://github.com/RIAEvangelist/roshi-teams-mcp" data-i18n="nav_github">GitHub Repo ↗</a>
+    </div>
+  </nav>
+</header>
+<div id="site-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<main id="main-content" class="wrap" tabindex="-1">
+  <h1>Roshi's Teams MCP</h1>
   <img class="hero-img" src="assets/roshi-teams-mcp-header.png" alt="Roshi's Teams MCP Banner" />
   <div class="notice">
     <strong>100% Local-First Architecture:</strong> Roshi's Teams MCP runs entirely on your own computer, device, or private server — never as a cloud SaaS. Built with first-class support for <strong>Hermes, OpenClaw, goose, Cline, Antigravity, Claude Code, Codex, VS Code / Copilot</strong>, and standalone CLI scripts.
   </div>
   <div class="grid">
     <div class="card">
-      <h3>Teams, Channels, Chats &amp; Transcripts</h3>
+      <h2>Teams, Channels, Chats &amp; Transcripts</h2>
       <p>Unify <strong>Teams, Channels, 1:1 &amp; Group Chats, Meeting Transcripts (.vtt), and Shared Files</strong> inside one searchable SHA-256 SQLite FTS5 vault.</p>
       <a href="modes.html">Explore modes →</a>
     </div>
     <div class="card">
-      <h3>Hybrid Connection Engine</h3>
+      <h2>Hybrid Connection Engine</h2>
       <p>Connect via <strong>TWiN's Bridge MV3</strong> (zero CDP prompts), DPAPI-encrypted <strong>Microsoft Graph API</strong> tokens, or offline Teams/M365 &amp; WebVTT exports.</p>
       <a href="modes.html">See connection modes →</a>
     </div>
     <div class="card">
-      <h3>Dry-Run-Safe Outbound Sends</h3>
+      <h2>Dry-Run-Safe Outbound Sends</h2>
       <p>Every channel post, reply, chat send, or channel creation defaults strictly to a <strong>dry-run preview</strong> before live confirmation, backed by a CLI-lockable privacy policy.</p>
       <a href="security.html">Review guardrails →</a>
     </div>
     <div class="card">
-      <h3>Roshi's Teams Studio</h3>
+      <h2>Roshi's Teams Studio</h2>
       <p>Native chromeless desktop app on <code>https://roshi.teams.local/</code> with resizable rails, Theater &amp; Fullscreen modes, and opt-in Intranet QR sharing.</p>
       <a href="tools.html">View MCP tools &amp; CLI →</a>
     </div>
@@ -51,12 +65,13 @@ cd roshi-teams-mcp
 pip install -e .
 roshi-teams-cli doctor</pre>
 </main>
-<footer>
+<footer role="contentinfo">
   <a href="https://github.com/RIAEvangelist/roshi-teams-mcp">GitHub</a> ·
   <a href="https://pypi.org/project/roshi-teams-mcp/">PyPI</a> ·
   <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-teams-mcp">Glama</a> ·
   <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-teams-mcp">Official MCP Registry</a> ·
   MIT License · Runs 100% locally on hardware you control.
 </footer>
+<script src="i18n.js" defer></script>
 </body>
 </html>
